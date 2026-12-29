@@ -1,0 +1,310 @@
+{
+  "tool": "csv-diff-guard",
+  "version": "0.1.0",
+  "before": "examples/before.csv",
+  "after": "examples/after.csv",
+  "formats": {
+    "before": "csv",
+    "after": "csv"
+  },
+  "rows": {
+    "before": 400,
+    "after": 356
+  },
+  "columns": {
+    "before": 6,
+    "after": 7
+  },
+  "status": "fail",
+  "exit_code": 1,
+  "violations": 5,
+  "checks": [
+    {
+      "name": "row-count",
+      "status": "fail",
+      "summary": "row drop 11.0% exceeds max drop 2% — rows 400 → 356 (-44, -11.0%)",
+      "details": {
+        "before_rows": 400,
+        "after_rows": 356,
+        "delta": -44,
+        "change_pct": -11.0,
+        "drop_pct": 11.0,
+        "growth_pct": 0.0,
+        "max_drop_pct": 2.0,
+        "max_growth_pct": 25.0,
+        "reasons": [
+          "row drop 11.0% exceeds max drop 2%"
+        ]
+      },
+      "notes": []
+    },
+    {
+      "name": "unique-id",
+      "status": "fail",
+      "summary": "47 of 400 IDs disappeared (max 0): AS-000005, AS-000009, AS-000016 …",
+      "details": {
+        "id_col": "record_id",
+        "before_unique_ids": 400,
+        "after_unique_ids": 356,
+        "missing_count": 47,
+        "missing_sample": [
+          "AS-000005",
+          "AS-000009",
+          "AS-000016",
+          "AS-000028",
+          "AS-000036",
+          "AS-000055",
+          "AS-000058",
+          "AS-000059",
+          "AS-000066",
+          "AS-000069"
+        ],
+        "added_count": 3,
+        "added_sample": [
+          "AS-000401",
+          "AS-000402",
+          "AS-000403"
+        ],
+        "max_missing_ids": 0,
+        "duplicates_before": 0,
+        "duplicates_after": 0,
+        "empty_ids_after": 0
+      },
+      "notes": []
+    },
+    {
+      "name": "schema",
+      "status": "pass",
+      "summary": "6 → 7 columns; added: llm_summary",
+      "details": {
+        "before_columns": [
+          "record_id",
+          "sample_code",
+          "assay",
+          "result_text",
+          "notes",
+          "updated_at"
+        ],
+        "after_columns": [
+          "record_id",
+          "sample_code",
+          "assay",
+          "result_text",
+          "notes",
+          "updated_at",
+          "llm_summary"
+        ],
+        "removed_columns": [],
+        "added_columns": [
+          "llm_summary"
+        ],
+        "order_changed": false,
+        "fail_on_removed_columns": true,
+        "fail_on_added_columns": false
+      },
+      "notes": [
+        "added columns are allowed by default (fail_on_added_columns = false)"
+      ]
+    },
+    {
+      "name": "null-spike",
+      "status": "fail",
+      "summary": "1 column(s) gained nulls: notes +29.4 pp (max 5 pp allowed)",
+      "details": {
+        "threshold_pp": 5.0,
+        "columns_checked": 5,
+        "flagged_columns": [
+          {
+            "column": "notes",
+            "before_nulls": 6,
+            "after_nulls": 110,
+            "before_rate": 0.015,
+            "after_rate": 0.3089887640449438,
+            "increase_pp": 29.398876404494377
+          }
+        ]
+      },
+      "notes": []
+    },
+    {
+      "name": "length-jump",
+      "status": "fail",
+      "summary": "1 column(s) changed length sharply: result_text median 12 → 39 chars (+225.0%), max 24 → 52 (+116.7%)",
+      "details": {
+        "median_len_jump_pct": 30.0,
+        "max_len_jump_pct": 50.0,
+        "min_median_abs_change": 2.0,
+        "min_max_abs_change": 10.0,
+        "columns_checked": 5,
+        "flagged_columns": [
+          {
+            "column": "result_text",
+            "before_median": 12.0,
+            "after_median": 39.0,
+            "median_change_pct": 225.0,
+            "before_max": 24,
+            "after_max": 52,
+            "max_change_pct": 116.66666666666667,
+            "reasons": [
+              "median",
+              "max"
+            ]
+          }
+        ]
+      },
+      "notes": []
+    },
+    {
+      "name": "suspicious-tokens",
+      "status": "fail",
+      "summary": "354 new suspicious token occurrence(s) (4 pre-existing carried over, ignored); top: StringElement\\( (353 new)",
+      "details": {
+        "only_new": true,
+        "patterns_scanned": 12,
+        "total_occurrences_after": 358,
+        "total_new": 354,
+        "total_carried_over": 4,
+        "effective_count": 354,
+        "patterns": [
+          {
+            "name": "python-repr-call",
+            "pattern": "StringElement\\(",
+            "builtin": true,
+            "occurrences_before": 0,
+            "occurrences_after": 353,
+            "new_occurrences": 353,
+            "columns": [
+              {
+                "column": "result_text",
+                "before": 0,
+                "after": 353,
+                "new": 353
+              }
+            ],
+            "samples": [
+              {
+                "row": 1,
+                "column": "result_text",
+                "match": "StringElement(",
+                "cell": "StringElement('GLY', 135) | KD 38.1 nM"
+              },
+              {
+                "row": 2,
+                "column": "result_text",
+                "match": "StringElement(",
+                "cell": "StringElement('TRP', 235) | IC50 8.98 uM"
+              },
+              {
+                "row": 3,
+                "column": "result_text",
+                "match": "StringElement(",
+                "cell": "StringElement('ALA', 191) | EC50 2.41 nM"
+              },
+              {
+                "row": 4,
+                "column": "result_text",
+                "match": "StringElement(",
+                "cell": "StringElement('GLY', 234) | KD 45.7 nM"
+              },
+              {
+                "row": 5,
+                "column": "result_text",
+                "match": "StringElement(",
+                "cell": "StringElement('TRP', 108) | titer 1:320"
+              }
+            ]
+          },
+          {
+            "name": "custom:#1",
+            "pattern": "SECRET_[A-Z0-9]+",
+            "builtin": false,
+            "occurrences_before": 0,
+            "occurrences_after": 1,
+            "new_occurrences": 1,
+            "columns": [
+              {
+                "column": "notes",
+                "before": 0,
+                "after": 1,
+                "new": 1
+              }
+            ],
+            "samples": [
+              {
+                "row": 173,
+                "column": "notes",
+                "match": "SECRET_TOKEN",
+                "cell": "debug: SECRET_TOKEN_9F3A2B"
+              }
+            ]
+          },
+          {
+            "name": "python-none",
+            "pattern": "\\bNone\\b",
+            "builtin": true,
+            "occurrences_before": 4,
+            "occurrences_after": 4,
+            "new_occurrences": 0,
+            "columns": [
+              {
+                "column": "notes",
+                "before": 4,
+                "after": 4,
+                "new": 0
+              }
+            ],
+            "samples": [
+              {
+                "row": 46,
+                "column": "notes",
+                "match": "None",
+                "cell": "None"
+              },
+              {
+                "row": 129,
+                "column": "notes",
+                "match": "None",
+                "cell": "None"
+              },
+              {
+                "row": 221,
+                "column": "notes",
+                "match": "None",
+                "cell": "None"
+              },
+              {
+                "row": 309,
+                "column": "notes",
+                "match": "None",
+                "cell": "None"
+              }
+            ]
+          }
+        ]
+      },
+      "notes": []
+    }
+  ],
+  "config": {
+    "id_col": "record_id",
+    "max_drop_pct": 2.0,
+    "max_growth_pct": 25.0,
+    "max_missing_ids": 0,
+    "fail_on_removed_columns": true,
+    "fail_on_added_columns": false,
+    "null_increase_pp": 5.0,
+    "median_len_jump_pct": 30.0,
+    "max_len_jump_pct": 50.0,
+    "min_median_abs_change": 2.0,
+    "min_max_abs_change": 10.0,
+    "only_new": true,
+    "forbid_regex": [
+      "SECRET_[A-Z0-9]+",
+      "\\bTODO\\b"
+    ],
+    "ignore_columns": [
+      "updated_at"
+    ]
+  },
+  "warnings": []
+}

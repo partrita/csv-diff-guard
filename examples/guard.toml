@@ -1,0 +1,30 @@
+# Example csv-diff-guard configuration.
+# Use it with:  csv-diff-guard examples/before.csv examples/after.csv --config examples/guard.toml
+# CLI flags override these values; --forbid-regex / --ignore-column add to the lists.
+
+id_col = "record_id"
+
+# Row count guard
+max_drop_pct = 2.0
+max_growth_pct = 25.0
+
+# Unique ID guard
+max_missing_ids = 0
+
+# Schema guard
+fail_on_removed_columns = true
+fail_on_added_columns = false
+
+# Null spike guard (percentage points)
+null_increase_pp = 5.0
+
+# String length guard
+median_len_jump_pct = 30.0
+max_len_jump_pct = 50.0
+min_median_abs_change = 2.0
+min_max_abs_change = 10.0
+
+# Suspicious token guard
+only_new = true
+forbid_regex = ['SECRET_[A-Z0-9]+', '\bTODO\b']
+ignore_columns = ['updated_at']

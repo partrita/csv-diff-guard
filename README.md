@@ -2,19 +2,20 @@
 
 [![CI](https://github.com/partrita/csv-diff-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/partrita/csv-diff-guard/actions/workflows/ci.yml)
 [![GitHub release](https://img.shields.io/github/v/release/partrita/csv-diff-guard?color=blue)](https://github.com/partrita/csv-diff-guard/releases)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](pyproject.toml)
-[![dependencies: none*](https://img.shields.io/badge/dependencies-none*-brightgreen.svg)](pyproject.toml)
+[![Rust 1.80+](https://img.shields.io/badge/rust-1.80%2B-orange.svg?logo=rust&logoColor=white)](Cargo.toml)
+[![pure Rust](https://img.shields.io/badge/pure%20Rust-single%20binary-brightgreen.svg)](Cargo.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
 **Your pipeline exited 0. Did it silently corrupt the data?**
 
-LLM enrichment steps, re-exports and "small refactors" tend to fail *quietly*: no exception, exit code 0, but rows vanished, IDs were re-keyed, a column filled with blanks, strings got wrapped in Python reprs like `StringElement('GLY', 135) | …`, or `None` / `nan` / `undefined` leaked into cells. `csv-diff-guard` compares a `before` and an `after` table (CSV, TSV, JSON or JSONL) and **exits 1 the moment one of six guards trips** — with a terminal report, a GitHub Step Summary-ready Markdown report, or JSON.
+LLM enrichment steps, re-exports and "small refactors" tend to fail *quietly*: no exception, exit code 0, but rows vanished, IDs were re-keyed, a column filled with blanks, strings got wrapped in Python reprs like `StringElement('GLY', 135) | …`, or `None` / `nan` / `undefined` leaked into cells. `csv-diff-guard` **v0.2.0 — a pure Rust rewrite (single static binary)** — compares a `before` and an `after` table (CSV, TSV, JSON or JSONL) and **exits 1 the moment one of six guards trips** — with a terminal report, a GitHub Step Summary-ready Markdown report, or JSON.
 
-- **Zero runtime dependencies** on Python 3.11+ (stdlib only; Python 3.10 installs `tomli` solely to read TOML config files)
+- **Pure Rust, single static binary** — no Python runtime, no libc, no C compiler; the only dependency is the pure-Rust `regex` crate
 - **One command, one exit code** — drop it into CI, a Makefile or a cron job
-- **Fast** — the 400-row example pair runs in well under a second
+- **Fast** — 3–6× faster than the v0.1.0 Python CLI; the 400-row example pair runs in a few milliseconds
 
-<sub>`*` `pip` shows no dependencies on Python 3.11+; the `tomli` marker dependency is installed only on Python 3.10.</sub>
+<sub>v0.2.0 is a pure Rust rewrite of the v0.1.0 Python CLI (the Python baseline is preserved at git tag `v0.1.0`).
+The release asset is a ~2.1 MB statically linked x86_64 Linux musl binary; nothing is uploaded anywhere.</sub>
 
 ## What it catches
 
@@ -27,21 +28,30 @@ LLM enrichment steps, re-exports and "small refactors" tend to fail *quietly*: n
 | `length-jump` | Truncated or bloated strings (repr leaks, concatenation bugs) | median or max string length change > 50% / 100% |
 | `suspicious-tokens` | `StringElement(`, `<html`, `<script`, Python `None`, `nan`, `undefined`, `\ufffd`, `<Foo object at 0x…>`, `#REF!`, tracebacks + your own `--forbid-regex` | any occurrence (`--only-new` counts only newly introduced ones) |
 
+## Install
+
+**Prebuilt static binary (Linux x86_64, musl — no libc, no Python):** download the
+`csv-diff-guard-x86_64-unknown-linux-musl` asset from the
+[v0.2.0 release](https://github.com/partrita/csv-diff-guard/releases/tag/v0.2.0), `chmod +x` it and run it:
+
+```bash
+curl -LO https://github.com/partrita/csv-diff-guard/releases/download/v0.2.0/csv-diff-guard-x86_64-unknown-linux-musl
+chmod +x csv-diff-guard-x86_64-unknown-linux-musl
+mv csv-diff-guard-x86_64-unknown-linux-musl ~/.local/bin/csv-diff-guard
+csv-diff-guard examples/before.csv examples/after.csv --config examples/guard.toml
+```
+
+**From source** (Rust 1.80+):
+
+```bash
+git clone https://github.com/partrita/csv-diff-guard && cd csv-diff-guard
+cargo build --release            # target/release/csv-diff-guard
+# or a fully static musl build:
+rustup target add x86_64-unknown-linux-musl
+cargo build --release --target x86_64-unknown-linux-musl
+```
+
 ## Quick start
-
-No install needed — run straight from git with [`uvx`](https://docs.astral.sh/uv/):
-
-```bash
-uvx --from git+https://github.com/partrita/csv-diff-guard \
-  csv-diff-guard examples/before.csv examples/after.csv --config examples/guard.toml
-```
-
-Or install it:
-
-```bash
-pip install git+https://github.com/partrita/csv-diff-guard
-# PyPI release is planned — until then install from git (or clone + pip install -e .)
-```
 
 Try it on the bundled example pair, which simulates a plausible "exit 0 but broken" re-export:
 
@@ -53,10 +63,15 @@ csv-diff-guard examples/before.csv examples/after.csv --config examples/guard.to
 ### In CI (GitHub Actions)
 
 ```yaml
+- name: Install csv-diff-guard (static musl binary)
+  run: |
+    curl -LO https://github.com/partrita/csv-diff-guard/releases/download/v0.2.0/csv-diff-guard-x86_64-unknown-linux-musl
+    chmod +x csv-diff-guard-x86_64-unknown-linux-musl
+    mkdir -p ~/.local/bin && mv csv-diff-guard-x86_64-unknown-linux-musl ~/.local/bin/csv-diff-guard
+
 - name: Guard the data export
   run: |
-    uvx --from git+https://github.com/partrita/csv-diff-guard \
-      csv-diff-guard data/before.csv data/after.csv \
+    csv-diff-guard data/before.csv data/after.csv \
       --config guard.toml --format markdown --output guard.md
 
 - name: Publish the guard report
@@ -145,7 +160,7 @@ Ideal for `$GITHUB_STEP_SUMMARY` or a PR comment:
 ```json
 {
   "tool": "csv-diff-guard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "before": "examples/before.csv",
   "after": "examples/after.csv",
   "formats": { "before": "csv", "after": "csv" },
@@ -191,6 +206,24 @@ Ideal for `$GITHUB_STEP_SUMMARY` or a PR comment:
 ```
 
 (Excerpt — the real file has all six checks and every flagged column.)
+
+## Benchmarks — Python v0.1.0 vs Rust v0.2.0
+
+Warm median of 3 runs, byte-identical reports verified on every run (stdout, `--output` files and exit
+codes; only the embedded version string is normalised). Synthetic deterministic datasets (seed 20261230):
+a 150,000-row × 6-column assay CSV pair (10.6 MB → 12.5 MB after 5,000 dropped / 500 added rows, an added
+`llm_summary` column, 8 % repr-wrapped `result_text`, blanked `notes` and leaked `SECRET_TOKEN_…` cells)
+and a 60,000-record JSON/JSONL pair (8.9 → 10.3 MB). Scripts and raw results live in
+`work/rust-migration/benchmarks/` of the workspace that built this release.
+
+| Workload | Python v0.1.0 | Rust v0.2.0 | Speed-up |
+|---|---:|---:|---:|
+| CSV pair, `guard.toml`, text | 2.649 s | 0.806 s | **3.3×** |
+| CSV pair, `guard.toml`, JSON | 2.629 s | 0.823 s | **3.2×** |
+| CSV pair, `guard.toml`, Markdown | 2.630 s | 0.817 s | **3.2×** |
+| CSV pair + extra `--forbid-regex TODO`, JSON | 2.780 s | 0.852 s | **3.3×** |
+| JSONL pair (60k rows), `guard.toml`, JSON | 1.307 s | 0.395 s | **3.3×** |
+| JSONL pair with `--output` JSON report and `--quiet` | 1.327 s | 0.417 s | **3.2×** |
 
 ## CLI reference
 
@@ -286,39 +319,42 @@ Without it, any occurrence in `after` fails the check — including placeholders
 - Cells are read as text; leading/trailing whitespace and a UTF-8 BOM are stripped. JSON `null` becomes an empty cell; `true/false`, numbers and nested objects/lists are stringified (`["x", "y"]`).
 - Blank lines are skipped; extra cells beyond the header are ignored with a warning; duplicate column names are a usage error.
 - A completely empty file yields a warning ("file is empty") and 0 rows rather than a crash — `row-count` will then flag the drop.
+- User `--forbid-regex` patterns are compiled with the pure-Rust `regex` crate (Perl-style leftmost-first matching; lookaround and backreferences are not supported — use explicit character classes instead). Built-in patterns are unchanged from v0.1.0.
 - Whole files are loaded into memory; the tool is designed for benchmark/export-sized tables (up to hundreds of thousands of rows), not multi-GB warehouses.
 
 ## Development
 
 ```bash
-git clone https://github.com/partrita/csv-diff-guard && cd csv-diff-guard
-python -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev]"
-pytest                 # 44 tests: CSV/TSV/JSON/JSONL, ID diff, length jump, forbid regex, --only-new, config, exit codes
-ruff check .
-python scripts/make_examples.py   # regenerate examples/before.csv + after.csv
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test                       # 68 tests
+cargo build --release            # target/release/csv-diff-guard
+python3 scripts/make_examples.py # regenerate examples/before.csv + after.csv (deterministic)
+bash examples/run_demo.sh        # regenerate examples/report.{txt,md,json} (then `git diff --exit-code -- examples/`)
 ```
-
-GitHub Actions CI is defined in [`ci/ci.yml`](ci/ci.yml) — copy it to `.github/workflows/ci.yml` to enable the workflow (and the CI badge at the top of this README).
 
 Layout:
 
 ```text
-src/csv_diff_guard/
-  cli.py       argparse CLI, flag/config merge, exit codes
-  config.py    GuardConfig defaults + guard.toml loading/validation
-  loader.py    CSV/TSV/JSON/JSONL loader (delimiter sniffing, JSONL/JSON normalization)
-  patterns.py  built-in suspicious-token patterns + user regex compilation
-  checks.py    the six checks, report assembly
-  render.py    text / Markdown / JSON renderers
-examples/      synthetic before.csv & after.csv + guard.toml + committed report.txt/.md/.json
-scripts/       make_examples.py (deterministic sample data generator)
-tests/         pytest suite (stdlib only)
+src/
+  main.rs       binary entry point (exit code from cli::run)
+  cli.rs        argparse-compatible CLI, flag/config merge, exit codes 0/1/2
+  config.rs     GuardConfig defaults, `guard.toml` TOML subset parser + validation, overrides
+  loader.rs     CSV/TSV/JSON/JSONL loader (delimiter sniffing, JSON/JSONL normalization)
+  csv.rs        Python-compatible splitlines/CSV reader + delimiter sniffer
+  patterns.rs   built-in suspicious-token patterns + user regex compilation
+  checks.rs     the six checks, report assembly
+  render.rs     text / Markdown / JSON renderers
+  json.rs       Python-compatible JSON parser/serializer (no serde)
+  pyfmt.rs      Python `:g`, `:,`, `:+.1f%` number formatting
+examples/       synthetic before.csv & after.csv + guard.toml + run_demo.sh + committed report.txt/.md/.json
+scripts/        make_examples.py (deterministic sample data generator)
+tests/          Rust integration tests: cli.rs, examples.rs
 ```
 
 ## Roadmap
 
-- [ ] Publish to PyPI (`pip install csv-diff-guard`) and a reusable GitHub Action
+- [ ] Publish a reusable GitHub Action wrapping the release binary
 - [ ] `--baseline` / `--update-baseline` workflow to snapshot the last good export
 - [ ] Optional column-level type inference (numbers/ISO dates) to catch subtle coercion
 - [ ] Parquet / SQLite inputs via optional extras

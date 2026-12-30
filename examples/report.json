@@ -1,6 +1,6 @@
 {
   "tool": "csv-diff-guard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "before": "examples/before.csv",
   "after": "examples/after.csv",
   "formats": {

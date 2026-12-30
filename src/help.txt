@@ -1,0 +1,62 @@
+usage: csv-diff-guard [-h] [--version] [--config FILE] [--id-col COLUMN]
+                      [--max-drop-pct PCT] [--max-growth-pct PCT]
+                      [--max-missing-ids N]
+                      [--fail-on-removed-columns | --no-fail-on-removed-columns]
+                      [--fail-on-added-columns | --no-fail-on-added-columns]
+                      [--null-increase-pp PP] [--median-len-jump-pct PCT]
+                      [--max-len-jump-pct PCT] [--min-median-abs-change CHARS]
+                      [--min-max-abs-change CHARS]
+                      [--only-new | --no-only-new] [--forbid-regex REGEX]
+                      [--ignore-column COLUMN] [--format {text,json,markdown}]
+                      [--output FILE] [--quiet] [--no-color]
+                      before after
+
+Catch silent data corruption between two pipeline outputs: dropped rows,
+missing IDs, schema drift, null spikes, string-length jumps and leaked tokens
+such as 'StringElement(' or 'None'. Exits 1 when a guard trips, 0 otherwise, 2
+on usage errors.
+
+positional arguments:
+  before                baseline table (CSV/TSV/JSON/JSONL)
+  after                 new table to validate against the baseline
+
+options:
+  -h, --help            show this help message and exit
+  --version             show program's version number and exit
+  --config FILE         TOML config file (e.g. guard.toml)
+  --id-col COLUMN       unique ID column for the ID diff
+  --max-drop-pct PCT    max allowed row drop % (default 5)
+  --max-growth-pct PCT  max allowed row growth % (default: no limit)
+  --max-missing-ids N   max allowed disappeared IDs (default 0)
+  --fail-on-removed-columns, --no-fail-on-removed-columns
+                        fail when a column disappears (default: on)
+  --fail-on-added-columns, --no-fail-on-added-columns
+                        fail when a new column appears (default: off)
+  --null-increase-pp PP
+                        max allowed null-rate increase in percentage points
+                        (default 10)
+  --median-len-jump-pct PCT
+                        max relative change of a column's median string length
+                        (default 50)
+  --max-len-jump-pct PCT
+                        max relative change of a column's max string length
+                        (default 100)
+  --min-median-abs-change CHARS
+                        minimum absolute median-length change before the
+                        median rule can fail (default 2)
+  --min-max-abs-change CHARS
+                        minimum absolute max-length change before the max rule
+                        can fail (default 10)
+  --only-new, --no-only-new
+                        only fail on suspicious tokens newly introduced in
+                        after (default: off)
+  --forbid-regex REGEX  extra regex to forbid (repeatable; added to patterns
+                        from --config)
+  --ignore-column COLUMN
+                        skip a column in null, length and token checks
+                        (repeatable)
+  --format {text,json,markdown}
+                        report format: text (default), json, markdown
+  --output FILE         also write the report to FILE
+  --quiet               do not print the report to stdout
+  --no-color            disable ANSI colors in text output

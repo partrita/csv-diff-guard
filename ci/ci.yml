@@ -1,4 +1,4 @@
-# GitHub Actions CI workflow.
+# GitHub Actions CI workflow (Rust, v0.2.0).
 # Kept under ci/ because the Pickle GitHub App has no 'workflows' write permission.
 # Copy this file to .github/workflows/ci.yml (GitHub web UI or a token with workflow scope) to enable it.
 name: CI
@@ -15,37 +15,70 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v7
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          python-version: ${{ matrix.python-version }}
-          cache: pip
+          components: rustfmt, clippy
 
-      - name: Install
-        run: python -m pip install -e ".[dev]"
+      - uses: Swatinem/rust-cache@v2
 
-      - name: Lint
-        run: ruff check .
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
 
       - name: Test
-        run: pytest
+        run: cargo test --locked
 
-  build:
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Fixture is reproducible
+        run: |
+          python3 scripts/make_examples.py
+          git diff --exit-code -- examples/before.csv examples/after.csv || (echo "::error::examples/before.csv or after.csv is stale — rerun scripts/make_examples.py"; exit 1)
+
+      - name: Dogfood (the bundled demo must reproduce the committed reports)
+        run: |
+          CSV_DIFF_GUARD_BIN=target/release/csv-diff-guard bash examples/run_demo.sh
+          git diff --exit-code -- examples/ || (echo "::error::examples/ reports are stale — rerun examples/run_demo.sh"; exit 1)
+
+      - name: Smoke-test the CLI exit codes
+        run: |
+          BIN=target/release/csv-diff-guard
+          $BIN --version
+          $BIN examples/before.csv examples/after.csv --config examples/guard.toml --no-color --format json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['violations'] == 5 and d['exit_code'] == 1"
+          $BIN examples/before.csv examples/after.csv --config examples/guard.toml --no-color >/dev/null && exit 1 || [ $? -eq 1 ]
+          $BIN examples/before.csv examples/before.csv --config examples/guard.toml --no-color >/dev/null
+          $BIN examples/missing.csv examples/after.csv >/dev/null 2>&1 && exit 1 || [ $? -eq 2 ]
+          $BIN examples/before.csv examples/after.csv --forbid-regex '(unclosed' >/dev/null 2>&1 && exit 1 || [ $? -eq 2 ]
+          $BIN examples/before.csv examples/after.csv --format yaml >/dev/null 2>&1 && exit 1 || [ $? -eq 2 ]
+
+  build-static:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          python-version: "3.12"
-      - run: python -m pip install build
-      - run: python -m build
+          targets: x86_64-unknown-linux-musl
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build static musl binary
+        run: cargo build --release --locked --target x86_64-unknown-linux-musl
+
+      - name: Smoke-test the static binary
+        run: |
+          BIN=target/x86_64-unknown-linux-musl/release/csv-diff-guard
+          $BIN --version
+          $BIN examples/before.csv examples/after.csv --config examples/guard.toml --no-color --format json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['violations'] == 5"
+          file $BIN
+
       - uses: actions/upload-artifact@v7
         with:
-          name: dist
-          path: dist/
+          name: csv-diff-guard-x86_64-unknown-linux-musl
+          path: target/x86_64-unknown-linux-musl/release/csv-diff-guard

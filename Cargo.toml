@@ -1,0 +1,41 @@
+[package]
+name = "csv-diff-guard"
+version = "0.2.0"
+edition = "2021"
+rust-version = "1.80"
+description = "Catch silent data corruption between two pipeline outputs: dropped rows, missing IDs, schema drift, null spikes, string-length jumps and leaked tokens. Pure Rust, single static binary, CI-ready exit codes."
+readme = "README.md"
+license = "MIT"
+authors = ["Taeyoon Kim <partrita@users.noreply.github.com>"]
+repository = "https://github.com/partrita/csv-diff-guard"
+keywords = [
+    "csv",
+    "diff",
+    "guard",
+    "data-quality",
+    "pipeline",
+    "schema",
+    "ci",
+    "cli",
+]
+categories = ["command-line-utilities", "development-tools"]
+
+[lib]
+name = "csv_diff_guard"
+path = "src/lib.rs"
+
+[[bin]]
+name = "csv-diff-guard"
+path = "src/main.rs"
+
+[dependencies]
+# Pure-Rust regex engine (no C compiler / proc-macro crates) so the binary builds and
+# links statically with musl out of the box.
+regex = "=1.13.2"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

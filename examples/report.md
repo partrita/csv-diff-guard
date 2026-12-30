@@ -37,4 +37,4 @@
 - custom /SECRET_[A-Z0-9]+/ ×1 (1 new) — notes: 1; e.g. row 173 [notes]: "debug: SECRET_TOKEN_9F3A2B"
 - python-none (\bNone\b) ×4 (0 new) — notes: 4; e.g. row 46 [notes]: "None"
 
-<sub>csv-diff-guard v0.1.0</sub>
+<sub>csv-diff-guard v0.2.0</sub>

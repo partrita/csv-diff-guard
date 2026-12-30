@@ -9,7 +9,7 @@ description = "Catch silent data corruption between pipeline outputs: dropped ro
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
-authors = [{ name = "Kim Taeyun" }]
+authors = [{ name = "Taeyoon Kim" }]
 keywords = [
     "csv",
     "diff",
